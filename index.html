@@ -200,7 +200,7 @@ html.nxNeu.rdNeu .wrap>.hinweis{margin:16px 4px 0;font-size:13px;line-height:1.4
 const lies=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||"")||d}catch(e){return d}};
 const schreib=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};   // false: nicht gespeichert, roter Hinweis kommt aus stil/schutz.py
 const norm=s=>String(s||"").toLowerCase().replace(/ä/g,"ae").replace(/ö/g,"oe").replace(/ü/g,"ue").replace(/ß/g,"ss").replace(/ı/g,"i").replace(/ł/g,"l").replace(/ø/g,"o").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ").trim();   // Çelik findet man auch als celik, Yılmaz als yilmaz (06.11.2026)
-const ziffern=n=>String(n||"").replace(/\D/g,"").replace(/^0049/,"0").replace(/^49/,"0");
+const ziffern=n=>String(n||"").replace(/\(0\)/g,"").replace(/\D/g,"").replace(/^0049/,"0").replace(/^49/,"0");   /* Fehler 16 (05.12.2026): „+49 (0) 170“ wird 0170, nicht 00170 */
 const de=s=>s&&/^\d{4}-\d{2}-\d{2}$/.test(s)?s.split("-").reverse().join("."):String(s||"");
 const heute=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const zahl=s=>{if(typeof s==="number")return s;s=String(s||"").replace(/[^\d,.-]/g,"");if(!s)return 0;
@@ -285,8 +285,8 @@ function alter(geb){if(!/^\d{4}-\d{2}-\d{2}$/.test(geb||""))return null;const g=
   let a=h.getFullYear()-g.getFullYear();if(h.getMonth()<g.getMonth()||(h.getMonth()===g.getMonth()&&h.getDate()<g.getDate()))a--;return a>0&&a<120?a:null}
 function passt(e,tok){const t=norm(tok),z=ziffern(tok);
   if(t&&(norm(e.name).includes(t)||(e.namen||[]).some(n=>norm(n).includes(t))||norm(e.ort).includes(t)||norm(e.anschrift).includes(t)||norm(e.email).includes(t)||norm(e.gebort).includes(t)))return true;
-  if(z.length>=3&&ziffern(e.telefon).includes(z))return true;
-  if(e.geb&&(de(e.geb).includes(tok.trim())||e.geb.includes(tok.trim())))return true;
+  const zr=String(tok).replace(/\D/g,""),tz=ziffern(e.telefon);if(z.length>=3&&(tz.includes(z)||(zr.length>=3&&tz.includes(zr))))return true;   /* Fehler 29 (05.12.2026): „4915“ findet auch „0170 4915 …“ */
+  {const tt=tok.trim();if(e.geb&&(/[.-]/.test(tt)||/^\d{4}$/.test(tt))&&(de(e.geb).includes(tt)||e.geb.includes(tt)))return true}   /* Fehler 30 (05.12.2026): Geburtsdatum nur bei Datum (mit Punkt) oder Jahr, nicht bei jeder Ziffernfolge */
   if(/^\d{1,2}\.\d{1,2}\.?$/.test(tok.trim())&&e.geb){const p=tok.trim().replace(/\.$/,"").split(".");if(e.geb.slice(5)===p[1].padStart(2,"0")+"-"+p[0].padStart(2,"0"))return true}
   return false}
 function finde(text,liste){const tok=String(text||"").trim().split(/\s+/).filter(Boolean);if(!tok.length)return[];
