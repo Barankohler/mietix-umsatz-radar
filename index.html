@@ -492,8 +492,9 @@ function chancen() {
     const sperr = n => { const e = wer(n); return !!e && !!(e.keineAngebote || e.gesperrt); };
     const aerger = n => { const e = wer(n); return !!e && !!(e.keineAngebote || e.gesperrt || e.rechtsstreit || e.schadenOffen); };
     C.verl = C.verl.filter(c => !sperr(c.name));
-    /* 15.12.2026: Stammkunden und Lange nicht da zeigen dieselbe Menge wie die Seite Kunden (eine Regel für alle Seiten, Entscheidungen 6 und 7), darum dort keine Ausnahme */
     ['geb', 'jahr'].forEach(a => { C[a] = C[a].filter(c => !aerger(c.name)); });
+    /* 15.12.2026 (Herr Köhler: „Ja, ausblenden“): gesperrte Kunden und Kunden mit „keine Angebote“ stehen auch nicht mehr unter Stammkunden und Lange nicht da. Wer Stammkunde ist, regelt weiter die Seite Kunden (Entscheidungen 6 und 7); hier fällt nur der Anschreib-Vorschlag weg. */
+    ['stamm', 'schlaf'].forEach(a => { C[a] = C[a].filter(c => !sperr(c.name)); });
   }
   return C;
 }
